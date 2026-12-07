@@ -1,0 +1,1621 @@
+:root {
+  --paper: #f7f4ea;
+  --ink: #16324a;
+  --ink-soft: #4f6577;
+  --teal: #2b7a8c;
+  --wood: #c88a4b;
+  --wood-dark: #7a4f2a;
+  --signal: #f5c542;
+  --signal-lip: #c99a1c;
+  --green: #3fa46a;
+  --amber: #e8a33d;
+  --red: #d8443a;
+  --brass: #b8913a;
+  --round: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--round);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  /* No pull-to-refresh or scroll chaining out of Reddit's iframe while dragging. */
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Expanded mode only: the canvas owns drag gestures for aiming. */
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: calc(10px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+}
+
+.hud button {
+  pointer-events: auto;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- danger vignette ---------- */
+/* Red edges that grow with tilt (--danger 0..1); pulse while capsizing. */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--danger, 0);
+  background: radial-gradient(ellipse at center, transparent 52%, rgb(216 68 58 / 0.55) 100%);
+  transition: opacity 0.25s linear;
+}
+
+.vignette.is-capsizing {
+  animation: danger-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes danger-pulse {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The live region stays rendered so screen readers keep listening to it; it
+   only draws while it has text. */
+/* The alert, countdown and toast share the open middle row over the ferry
+   (row 3, the 1fr track): placed automatically they would fall into extra
+   rows below the dock and squeeze the play area. */
+.alert,
+.countdown,
+.toast {
+  grid-row: 3;
+  grid-column: 1;
+}
+
+.alert {
+  justify-self: center;
+  align-self: start;
+  margin-top: 10px;
+}
+
+.alert:not(:empty) {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 800;
+  font-size: 1rem;
+  animation: alert-in 0.18s ease-out;
+}
+
+@keyframes alert-in {
+  from {
+    transform: scale(0.85);
+  }
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.topbar-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  background: rgb(247 244 234 / 0.92);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 rgb(22 50 74 / 0.35);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.btn-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.btn-icon .icon-fill {
+  fill: var(--ink);
+}
+
+.btn-icon .icon-off,
+.btn-icon.is-muted .icon-on {
+  display: none;
+}
+
+.btn-icon.is-muted .icon-off {
+  display: inline;
+}
+
+.btn-restart.is-armed {
+  background: var(--red);
+  color: var(--paper);
+}
+
+.btn-restart {
+  position: relative;
+  padding: 0 14px;
+}
+
+.restart-icon {
+  display: none;
+}
+
+.btn-restart.is-armed svg {
+  stroke: var(--paper);
+}
+
+/* Narrow header: mute, pause and restart are all round icon buttons, so the three fit beside the tilt dial. */
+@media (max-width: 420px) {
+  .btn-restart {
+    justify-content: center;
+    padding: 0 10px;
+  }
+  .btn-restart .restart-icon {
+    display: block;
+  }
+  .btn-restart .btn-icon-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- pause ---------- */
+.pause-sheet {
+  z-index: 20;
+  background: rgb(22 50 74 / 0.6);
+}
+
+.pause-stamp {
+  border-color: var(--ink-soft);
+  color: var(--ink-soft);
+}
+
+.pause-sheet .btn-primary,
+.pause-sheet .btn-secondary {
+  margin-top: 10px;
+}
+
+.btn-secondary.is-armed {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+  padding: 8px 12px 7px;
+  background: rgb(247 244 234 / 0.9);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgb(22 50 74 / 0.35);
+}
+
+.brand-name {
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  transform: rotate(-3deg);
+  transform-origin: left bottom;
+}
+
+.brand-day {
+  margin-top: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Today's sea condition; the arrow turns to show which way a current flows on screen. */
+.sea-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(247 244 234 / 0.9);
+  border: 2px solid var(--teal);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.sea-chip:has(.sea-chip-text:empty) {
+  display: none;
+}
+
+.sea-chip-arrow {
+  display: inline-block;
+  color: var(--teal);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* ---------- clinometer ---------- */
+.clino {
+  position: relative;
+  width: 132px;
+  padding: 6px 6px 4px;
+  background: rgb(247 244 234 / 0.88);
+  border: 2px solid var(--brass);
+  border-radius: 14px 14px 66px 66px;
+  box-shadow: 0 3px 0 rgb(22 50 74 / 0.18);
+}
+
+.clino-dial {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.clino-band {
+  fill: none;
+  stroke-width: 7;
+}
+.clino-green {
+  stroke: var(--green);
+}
+.clino-amber {
+  stroke: var(--amber);
+}
+.clino-red {
+  stroke: var(--red);
+}
+
+.clino-tick {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.clino-tick.is-major {
+  stroke-width: 1.6;
+}
+
+.clino-needle {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  fill: var(--ink);
+  transition: transform 60ms linear;
+}
+
+.clino-pivot {
+  fill: var(--brass);
+}
+
+/* The run's worst lean, either way: two small red marks left on the dial. */
+.clino-peak path {
+  fill: var(--red);
+  opacity: 0.75;
+}
+
+.clino-max {
+  display: block;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.clino-read {
+  display: block;
+  margin-top: -2px;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.clino.is-amber .clino-read {
+  color: #a8681a;
+}
+.clino.is-red .clino-read {
+  color: var(--red);
+}
+.clino.is-red {
+  border-color: var(--red);
+}
+
+/* The state in words (never colour alone): Calm, Rocking or Danger. */
+.clino-state {
+  display: block;
+  margin-top: 1px;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--green);
+}
+.clino.is-amber .clino-state {
+  color: #a8681a;
+}
+.clino.is-red .clino-state {
+  color: var(--red);
+}
+.clino.is-red .clino-state::before {
+  content: '⚠ ';
+}
+
+/* ---------- manifest ---------- */
+.manifest-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.manifest {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  /* Definite width: a shrink-to-fit list sized itself from the 36px floor below and never reached the 48px the tags are drawn at. */
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Seven tags always fit: on a narrow screen they shrink to share the width. */
+.manifest li {
+  flex: 0 1 48px;
+  min-width: 0;
+}
+.manifest .tag {
+  width: 100%;
+  min-width: 36px;
+}
+
+.tally {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(247 244 234 / 0.85);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.tally:empty {
+  display: none;
+}
+
+/* Wave warning: a signal flag with the seconds left before the crest. */
+.wave-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: var(--signal);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 900;
+  font-size: 0.95rem;
+  animation: wave-bob 0.6s ease-in-out infinite alternate;
+}
+
+.wave-warn::before {
+  content: '🌊';
+}
+
+.wave-warn-num {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes wave-bob {
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+.tag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  border-radius: 10px 10px 12px 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.tag::before {
+  /* the punched string hole of a shipping tag */
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+
+.tag-emoji {
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-top: 6px;
+}
+
+.tag-pips {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.tag-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgb(22 50 74 / 0.2);
+}
+.tag-pip.is-on {
+  background: var(--ink);
+}
+
+.tag.is-selected {
+  background: var(--signal);
+  transform: translateY(-4px);
+  animation: tag-pick 220ms ease-out;
+}
+
+/* Touch feedback: a tag sinks a little under the finger. */
+.tag:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.tag:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+@keyframes tag-pick {
+  0% {
+    transform: translateY(0) scale(0.94);
+  }
+  60% {
+    transform: translateY(-7px) scale(1.04);
+  }
+  100% {
+    transform: translateY(-4px) scale(1);
+  }
+}
+
+.tag.is-falling,
+.tag.is-loaded {
+  background: #e7dfca;
+  box-shadow: none;
+  border-style: dashed;
+}
+
+.tag.is-loaded .tag-emoji,
+.tag.is-falling .tag-emoji {
+  opacity: 0.45;
+}
+
+.tag.is-loaded::after {
+  content: '✓';
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.tag.is-lost {
+  background: #f6d4cf;
+  border-color: var(--red);
+  box-shadow: 0 3px 0 var(--red);
+}
+
+.tag:disabled {
+  cursor: default;
+}
+
+/* ---------- countdown ---------- */
+.countdown {
+  /* In the open water between the ferry and the dock, above the toast line,
+     so the stack it counts down for stays in view. */
+  align-self: end;
+  justify-self: center;
+  position: relative;
+  width: 118px;
+  height: 118px;
+  margin-bottom: 54px;
+  display: grid;
+  place-items: center;
+}
+
+.countdown-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.countdown-track {
+  fill: rgb(247 244 234 / 0.85);
+  stroke: rgb(22 50 74 / 0.15);
+  stroke-width: 8;
+}
+
+.countdown-fill {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 276.46;
+  stroke-dashoffset: 0;
+}
+
+.countdown-num {
+  position: relative;
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-top: -14px;
+}
+
+.countdown-label {
+  position: absolute;
+  bottom: 24px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+/* ---------- toast ---------- */
+.toast {
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.toast.is-alert {
+  background: var(--red);
+  border: 2px solid var(--ink);
+  font-size: 1rem;
+}
+
+/* ---------- dock ---------- */
+.dock {
+  grid-row: 4;
+  justify-self: center;
+  width: min(100%, 460px);
+  display: grid;
+  gap: 8px;
+}
+
+.selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  min-height: 52px;
+  background: rgb(247 244 234 / 0.92);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+
+.selected:empty,
+.selected.is-empty {
+  visibility: hidden;
+}
+
+.selected-emoji {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.selected-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.selected-name {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.selected-weight {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-rotate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.btn-rotate svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Drop Anchor: brass ring; a teal meter runs down while it holds. */
+.btn-anchor {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2.5px solid var(--brass);
+  box-shadow: 0 4px 0 var(--wood-dark);
+}
+
+.btn-anchor svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.anchor-label {
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.anchor-meter {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  display: none;
+  background: conic-gradient(var(--teal) calc(var(--left, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%);
+  mask: radial-gradient(circle, transparent 62%, #000 63%);
+}
+
+.btn-anchor.is-active {
+  background: #d9eef0;
+  border-color: var(--teal);
+  box-shadow: 0 4px 0 var(--teal);
+  cursor: default;
+}
+
+.btn-anchor.is-active .anchor-meter {
+  display: block;
+}
+
+.btn-anchor:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--wood-dark);
+}
+
+.btn-anchor:disabled:not(.is-active) {
+  background: #ddd6c3;
+  color: rgb(22 50 74 / 0.45);
+  border-color: rgb(22 50 74 / 0.35);
+  box-shadow: 0 4px 0 rgb(22 50 74 / 0.35);
+  cursor: default;
+}
+
+.btn-anchor:disabled:not(.is-active) svg {
+  stroke: rgb(22 50 74 / 0.45);
+}
+
+.btn-drop {
+  flex: 1;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--signal);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+.btn-rotate:active:not(:disabled),
+.btn-drop:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.btn-rotate:disabled,
+.btn-drop:disabled {
+  background: #ddd6c3;
+  color: rgb(22 50 74 / 0.45);
+  border-color: rgb(22 50 74 / 0.45);
+  box-shadow: 0 5px 0 rgb(22 50 74 / 0.45);
+  cursor: default;
+}
+
+.btn-rotate:disabled svg {
+  stroke: rgb(22 50 74 / 0.45);
+}
+
+.hint {
+  justify-self: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(22 50 74 / 0.78);
+  color: var(--paper);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ---------- sheets (start + result) ---------- */
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(22 50 74 / 0.22);
+}
+
+.ticket {
+  width: min(100%, 360px);
+  max-height: 100%;
+  overflow: auto;
+  /* The pinned bars below reach down through this padding, so nothing shows under them. */
+  --ticket-pad-b: 18px;
+  padding: 22px 20px var(--ticket-pad-b);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink);
+  text-align: left;
+}
+
+.ticket-stamp {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 2px solid var(--teal);
+  border-radius: 6px;
+  color: var(--teal);
+  font-weight: 800;
+  font-size: 0.85rem;
+  transform: rotate(-4deg);
+}
+
+.ticket-title {
+  margin-top: 10px;
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.ticket-lede {
+  margin-top: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.ticket-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.ticket-score-value {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ticket-stars {
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  color: var(--signal);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+/* Stars stamp in one after another on a delivery. */
+.sheet.is-win .ticket-stars {
+  animation: stars-stamp 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.sheet.is-win .ticket {
+  animation: ticket-in 0.35s ease-out both;
+}
+
+@keyframes stars-stamp {
+  from {
+    transform: scale(2.2) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ticket-in {
+  from {
+    transform: translateY(24px);
+  }
+}
+
+.ticket-badge {
+  display: inline-block;
+  margin: 6px 0 2px;
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 900;
+  animation: badge-pop 0.4s 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes badge-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.ticket-tip {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.ticket-tip:empty {
+  display: none;
+}
+
+.ticket-best {
+  margin: 8px 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.ticket-lines {
+  list-style: none;
+  margin: 16px 0 18px;
+  border-top: 2px dashed rgb(22 50 74 / 0.3);
+}
+
+.ticket-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 2px dashed rgb(22 50 74 / 0.3);
+  font-weight: 700;
+}
+
+.ticket-line-emoji {
+  width: 1.6em;
+  text-align: center;
+}
+
+.ticket-line-name {
+  flex: 1 0 auto;
+}
+
+.ticket-line-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.ticket-line.is-total {
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.ticket-line.is-total .ticket-line-value {
+  color: var(--ink);
+}
+
+.ticket-fine {
+  margin-top: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.btn-primary {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  border-radius: 16px;
+  background: var(--signal);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Shipped disabled in game.html until today's date is settled. */
+.btn-primary:disabled {
+  background: #ddd6c3;
+  color: rgb(22 50 74 / 0.55);
+  border-color: rgb(22 50 74 / 0.45);
+  box-shadow: 0 5px 0 rgb(22 50 74 / 0.45);
+  cursor: progress;
+}
+
+.ticket-note {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6e7b8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.ticket-stamp.is-offline {
+  border-color: var(--amber);
+  color: #a8681a;
+}
+
+.ticket-stamp-practice {
+  border-color: var(--wood-dark);
+  color: var(--wood-dark);
+}
+
+.btn-secondary {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.btn-secondary:disabled {
+  color: rgb(22 50 74 / 0.45);
+  border-color: rgb(22 50 74 / 0.35);
+  box-shadow: 0 4px 0 rgb(22 50 74 / 0.35);
+  cursor: progress;
+}
+
+/* ---------- home (today's challenge) ---------- */
+.ticket-home {
+  width: min(100%, 380px);
+}
+
+.ticket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ticket-date {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.sea-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #d9eef0;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.sea-badge:empty {
+  display: none;
+}
+
+.cargo-strip {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 14px;
+}
+
+/* Seven chips fit one row in a 360 px ticket. */
+.cargo-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 1.25rem;
+}
+
+/* Special cargo: signal-yellow tag with a corner flag. */
+.cargo-chip.is-special {
+  background: var(--signal);
+}
+
+.cargo-chip.is-special::after {
+  content: '!';
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.home-status {
+  margin: 14px 0;
+  padding: 9px 12px;
+  border: 2px dashed rgb(22 50 74 / 0.3);
+  border-radius: 12px;
+}
+
+.home-status-text {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.home-yesterday {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* ---------- practice ---------- */
+.practice-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+
+.practice-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'icon name'
+    'icon meta'
+    'icon best';
+  column-gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.practice-item:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.practice-icon {
+  grid-area: icon;
+  align-self: center;
+  font-size: 1.6rem;
+}
+
+.practice-name {
+  grid-area: name;
+  font-weight: 900;
+  font-size: 1.05rem;
+}
+
+.practice-meta {
+  grid-area: meta;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.practice-best {
+  grid-area: best;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--teal);
+}
+
+/* ---------- briefing ---------- */
+.brief-sea {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 2px solid var(--teal);
+  border-radius: 12px;
+  background: #eef6f4;
+}
+
+.brief-sea-title {
+  font-weight: 900;
+}
+
+.brief-sea-detail {
+  margin-top: 3px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.brief-warn {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin: -6px 0 12px;
+}
+
+.brief-warn li {
+  padding: 7px 10px 7px 30px;
+  position: relative;
+  border-radius: 10px;
+  background: #f6e7b8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.brief-warn li::before {
+  content: '⚠';
+  position: absolute;
+  left: 10px;
+  top: 7px;
+}
+
+.brief-anchor {
+  margin-bottom: 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+/* ---------- result actions ---------- */
+.result-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.result-row .btn-secondary {
+  min-height: 46px;
+  font-size: 0.95rem;
+}
+
+.share-note {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--teal);
+}
+
+.share-note:empty {
+  display: none;
+}
+
+/* Shown only when neither the share sheet nor the clipboard worked. */
+.share-text {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  resize: none;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fffdf6;
+  color: var(--ink);
+  font: 600 0.78rem/1.35 var(--round);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Short landscape screens (phones on their side): tighten everything. */
+@media (max-height: 520px) {
+  .manifest-row {
+    position: absolute;
+    top: calc(8px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+  }
+  .dock {
+    /* Wide enough for the description beside Anchor, Rotate and Drop. */
+    width: min(100%, 720px);
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  .selected-weight {
+    font-size: 0.78rem;
+  }
+  .hint {
+    display: none;
+  }
+  .btn-drop {
+    min-width: 150px;
+  }
+  .ticket {
+    --ticket-pad-b: 12px;
+    padding: 14px 16px var(--ticket-pad-b);
+  }
+  .ticket-title {
+    font-size: 1.8rem;
+  }
+  .cargo-strip {
+    margin-top: 8px;
+  }
+  .home-status {
+    margin: 8px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clino-needle,
+  .tag,
+  .vignette {
+    transition: none;
+  }
+  .tag.is-selected {
+    animation: none;
+  }
+  .vignette.is-capsizing,
+  .wave-warn,
+  .alert:not(:empty),
+  .sheet.is-win .ticket-stars,
+  .sheet.is-win .ticket {
+    animation: none;
+  }
+}
+
+/* ---------- result: outcome cards, win and loss tones ---------- */
+.result-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--ticket-pad-b));
+  z-index: 1;
+  margin-top: 8px;
+  padding: 10px 0 calc(12px + var(--ticket-pad-b));
+  background: var(--paper);
+  box-shadow: 0 -8px 8px -4px var(--paper);
+}
+
+.briefing-play {
+  position: sticky;
+  bottom: calc(-1 * var(--ticket-pad-b));
+  z-index: 1;
+  margin-top: 8px;
+  padding: 10px 0 calc(8px + var(--ticket-pad-b));
+  background: var(--paper);
+  box-shadow: 0 -8px 8px -4px var(--paper);
+}
+
+.result-actions .share-note {
+  margin: 0 0 6px;
+}
+
+/* One column: the wrappers vanish, so the pinned buttons stick against the whole sheet and not just their own half, which on a short screen starts below the fold. */
+.sheet-col {
+  display: contents;
+}
+
+.result-cards {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.result-card {
+  padding: 8px 10px 9px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 12px;
+  background: #eef0ec;
+}
+
+.result-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.result-card-mark {
+  width: 1.2em;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.result-card-title {
+  flex: 1;
+}
+
+.result-card-state {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.74rem;
+}
+
+.result-card-body {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.result-card.is-met {
+  border-color: #25703f;
+  background: #d6ecdc;
+}
+
+.result-card.is-met .result-card-state {
+  background: #25703f;
+}
+
+.result-card.is-missed {
+  border-color: #9a4a30;
+  background: #f4e4d8;
+}
+
+.result-card.is-missed .result-card-state {
+  background: #9a4a30;
+}
+
+/* The Captain's Contract is gold when met: it is the optional prize, apart from the voyage's own objective. */
+.result-card-contract.is-met {
+  border-color: #8a5e0c;
+  background: #fbeec7;
+}
+
+.result-card-contract.is-met .result-card-state {
+  background: #7a5208;
+}
+
+.result-card-contract.is-met .result-card-mark {
+  color: #8a5e0c;
+}
+
+/* A delivery gets a gold halo; a failure is quieter and points at what to fix. */
+.sheet.is-win .ticket-result {
+  box-shadow:
+    0 6px 0 var(--ink),
+    0 0 0 5px rgb(245 197 66 / 0.55);
+}
+
+.sheet.is-loss .ticket-result .ticket-stars {
+  color: var(--ink-soft);
+  text-shadow: none;
+}
+
+.sheet.is-loss .ticket-result .ticket-stamp {
+  border-color: #9a4a30;
+  color: #9a4a30;
+}
+
+.sheet.is-loss .ticket-result .ticket-title {
+  color: #8c2f26;
+}
+
+/* ---------- landscape: two columns for the wide sheets, HUD kept to the edges ---------- */
+@media (orientation: landscape) and (min-width: 640px) {
+  .ticket-voyage,
+  .ticket-result {
+    width: min(100%, 780px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 22px;
+    align-items: start;
+  }
+  .sheet-col {
+    display: block;
+    min-width: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hud {
+    padding-left: calc(12px + var(--safe-left));
+    padding-right: calc(12px + var(--safe-right));
+  }
+  .sheet {
+    padding: 8px calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+  .ticket-voyage,
+  .ticket-result {
+    --ticket-pad-b: 10px;
+    padding: 12px 16px var(--ticket-pad-b);
+  }
+  .ticket-result .ticket-title,
+  .ticket-voyage .ticket-title {
+    margin-top: 6px;
+    font-size: 1.55rem;
+  }
+  .ticket-result .ticket-stars {
+    font-size: 1.5rem;
+  }
+  .ticket-result .ticket-lines {
+    margin: 8px 0 8px;
+  }
+  .ticket-result .ticket-line {
+    padding: 3px 0;
+    font-size: 0.82rem;
+  }
+  .ticket-result .ticket-tip {
+    margin-top: 6px;
+    font-size: 0.8rem;
+  }
+  .result-cards {
+    margin-top: 8px;
+  }
+  .result-card-body {
+    font-size: 0.8rem;
+  }
+  .ticket-voyage .voyage-preview {
+    margin: 6px 0;
+  }
+  .ticket-voyage .ticket-lede {
+    margin-top: 0;
+    font-size: 0.9rem;
+  }
+  .ticket-voyage .btn-primary,
+  .ticket-voyage .btn-secondary,
+  .ticket-result .btn-primary {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-badge {
+    animation: none;
+  }
+}

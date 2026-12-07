@@ -1,0 +1,157 @@
+:root {
+  --paper: #f7f4ea;
+  --ink: #16324a;
+  --ink-soft: #4f6577;
+  --teal: #2b7a8c;
+  --wood: #c88a4b;
+  --wood-dark: #7a4f2a;
+  --signal: #f5c542;
+  --round: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Inline in the feed: no overflow scrolling, no touch-action overrides, no
+   gesture handlers. Taps only; the feed must scroll straight past this post. */
+html,
+body {
+  height: 100%;
+  background: linear-gradient(180deg, #cfe7ea 0%, var(--paper) 58%);
+  color: var(--ink);
+  font-family: var(--round);
+}
+
+.card {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+}
+
+.scene {
+  position: relative;
+  min-height: 120px;
+}
+
+.waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 34%;
+  fill: var(--teal);
+}
+
+.boat {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  width: min(62%, 300px);
+  transform: translateX(-50%) rotate(-4deg);
+  transform-origin: 50% 80%;
+  animation: bob 3.6s ease-in-out infinite;
+}
+
+.cargo {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14% + min(62vw, 300px) * 0.25);
+  transform: translateX(-50%) rotate(-4deg);
+  transform-origin: 50% 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: clamp(1.4rem, 7vw, 2.4rem);
+  line-height: 1;
+  animation: bob 3.6s ease-in-out infinite;
+}
+
+.boat-rim {
+  fill: var(--wood-dark);
+}
+.boat-deck {
+  fill: var(--wood);
+}
+.boat-stripe {
+  fill: #f3ecd9;
+}
+.boat-hull {
+  fill: #1f4a63;
+}
+.boat-ring {
+  fill: none;
+  stroke: #f2672e;
+  stroke-width: 3;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 4px;
+    rotate: 3deg;
+  }
+}
+
+.copy {
+  padding: 10px 18px 18px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+
+.lede {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.play {
+  margin-top: 6px;
+  min-height: 52px;
+  min-width: 220px;
+  padding: 0 24px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  background: var(--signal);
+  box-shadow: 0 5px 0 var(--ink);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.play:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.play:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boat,
+  .cargo {
+    animation: none;
+  }
+}

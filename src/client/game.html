@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Ferry Tilt</title>
+    <link rel="stylesheet" type="text/css" href="game.css" />
+    <link rel="stylesheet" type="text/css" href="voyage.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Ferry Tilt: a ferry floating on the water, waiting for cargo"></canvas>
+    <div class="vignette" id="vignette" aria-hidden="true"></div>
+
+    <div class="hud" id="hud">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <span class="brand-name">Ferry Tilt</span>
+            <span class="brand-day" id="day"></span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-icon" id="mute-btn" aria-pressed="false" aria-label="Mute sound">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="icon-fill" d="M4 9h4l5-4v14l-5-4H4z" />
+                <path class="icon-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+                <path class="icon-off" d="M17 9l5 6M22 9l-5 6" />
+              </svg>
+            </button>
+            <button type="button" class="btn-icon btn-pause" id="pause-btn" aria-label="Pause the game" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6v12M15 6v12" />
+              </svg>
+            </button>
+            <button type="button" class="btn-icon btn-restart" id="restart-btn" aria-label="Restart this run" hidden>
+              <svg class="restart-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12a7 7 0 1 0 2.05-4.95" />
+                <path d="M5 4v4h4" />
+              </svg>
+              <span class="btn-icon-label" id="restart-label">Restart</span>
+            </button>
+          </div>
+          <p class="sea-chip" id="sea-chip">
+            <span class="sea-chip-icon" id="sea-chip-icon" aria-hidden="true"></span>
+            <span class="sea-chip-text" id="sea-chip-text"></span>
+            <span class="sea-chip-arrow" id="sea-chip-arrow" aria-hidden="true" hidden>➜</span>
+          </p>
+        </div>
+        <div class="clino" id="clino" role="meter" aria-label="Ferry tilt in degrees" aria-valuemin="0" aria-valuemax="45" aria-valuenow="0">
+          <svg class="clino-dial" viewBox="0 0 120 66" aria-hidden="true">
+            <g id="clino-bands"></g>
+            <g id="clino-ticks"></g>
+            <g id="clino-peak" class="clino-peak">
+              <path id="clino-peak-left" d="M 60 58 l -3 6 h 6 z" />
+              <path id="clino-peak-right" d="M 60 58 l -3 6 h 6 z" />
+            </g>
+            <g id="clino-needle" class="clino-needle">
+              <line x1="60" y1="6" x2="60" y2="58" />
+              <circle cx="60" cy="58" r="3.2" />
+            </g>
+            <circle class="clino-pivot" cx="60" cy="6" r="3.6" />
+          </svg>
+          <output class="clino-read" id="tilt-read">0.0°</output>
+          <span class="clino-state" id="tilt-state" aria-hidden="true">Calm</span>
+          <span class="clino-max" id="tilt-max">max 0°</span>
+        </div>
+      </header>
+
+      <div class="manifest-row">
+        <ol class="manifest" id="manifest" aria-label="Cargo to load"></ol>
+        <p class="tally" id="tally"></p>
+        <p class="wave-warn" id="wave-warn" hidden>
+          <span class="wave-warn-text" id="wave-warn-text" role="status" aria-live="polite"></span>
+          <span class="wave-warn-num" id="wave-warn-num" aria-hidden="true"></span>
+        </p>
+      </div>
+
+      <p class="alert" id="alert" role="status" aria-live="polite"></p>
+
+      <div class="countdown" id="countdown" hidden>
+        <svg class="countdown-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="countdown-track" cx="50" cy="50" r="44" />
+          <circle class="countdown-fill" id="countdown-fill" cx="50" cy="50" r="44" />
+        </svg>
+        <span class="countdown-num" id="countdown-num">5</span>
+        <span class="countdown-label">Hold steady</span>
+      </div>
+
+      <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+      <footer class="dock">
+        <div class="selected" id="selected">
+          <span class="selected-emoji" id="selected-emoji"></span>
+          <span class="selected-text">
+            <span class="selected-name" id="selected-name"></span>
+            <span class="selected-weight" id="selected-weight"></span>
+          </span>
+        </div>
+        <div class="controls">
+          <button type="button" class="btn-anchor" id="anchor-btn" aria-label="Drop anchor (once per run)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="4.5" r="2" />
+              <path d="M12 6.5V21M8 10h8M4 14a8 8 0 0 0 16 0M4 14l-1.5 2M20 14l1.5 2" />
+            </svg>
+            <span class="anchor-meter" id="anchor-meter" aria-hidden="true"></span>
+            <span class="anchor-label" id="anchor-label">Anchor</span>
+          </button>
+          <button type="button" class="btn-rotate" id="rotate" aria-label="Rotate a quarter turn">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 12a7 7 0 1 1-2.05-4.95" />
+              <path d="M19 4v4h-4" />
+            </svg>
+          </button>
+          <button type="button" class="btn-drop" id="drop">Drop</button>
+        </div>
+        <p class="hint" id="hint">Drag anywhere to aim, then tap Drop.</p>
+      </footer>
+    </div>
+
+    <section class="sheet" id="home" aria-labelledby="home-title">
+      <div class="ticket ticket-home">
+        <div class="ticket-head">
+          <p class="ticket-stamp" id="home-stamp">Daily challenge</p>
+          <p class="ticket-date" id="home-date"></p>
+        </div>
+        <h1 class="ticket-title" id="home-title">Ferry Tilt</h1>
+        <p class="sea-badge" id="home-sea"></p>
+        <p class="ticket-lede" id="home-mission">Getting today's challenge…</p>
+        <ul class="cargo-strip" id="home-cargo" aria-label="Today's cargo"></ul>
+        <p class="ticket-fine" id="home-cargo-note"></p>
+        <div class="home-status">
+          <p class="home-status-text" id="home-status"></p>
+          <p class="home-yesterday" id="home-yesterday" hidden></p>
+        </div>
+        <p class="ticket-note" id="home-note" role="status" hidden></p>
+        <button type="button" class="btn-primary" id="home-play" disabled>Loading today's challenge…</button>
+        <button type="button" class="btn-secondary" id="home-practice" disabled>Practice</button>
+        <button type="button" class="btn-secondary" id="home-voyage">Daily voyage</button>
+        <p class="ticket-fine">Scores are saved on this device only.</p>
+      </div>
+    </section>
+
+    <section class="sheet" id="practice" aria-labelledby="practice-title" hidden>
+      <div class="ticket">
+        <p class="ticket-stamp ticket-stamp-practice">Practice</p>
+        <h2 class="ticket-title" id="practice-title">Drills</h2>
+        <p class="ticket-lede">The same cargo and sea every time. Practice scores are kept apart from the daily challenge.</p>
+        <ul class="practice-list" id="practice-list"></ul>
+        <button type="button" class="btn-secondary" id="practice-back">Back</button>
+      </div>
+    </section>
+
+    <section class="sheet" id="start" aria-labelledby="start-title" hidden>
+      <div class="ticket">
+        <p class="ticket-stamp" id="start-day"></p>
+        <h2 class="ticket-title" id="start-title">Ferry Tilt</h2>
+        <p class="ticket-lede" id="start-lede">Load all seven. Keep her level for five seconds.</p>
+        <div class="brief-sea">
+          <p class="brief-sea-title" id="brief-sea-title"></p>
+          <p class="brief-sea-detail" id="brief-sea-detail"></p>
+        </div>
+        <ul class="ticket-lines" id="start-list"></ul>
+        <ul class="brief-warn" id="brief-warn" hidden></ul>
+        <p class="brief-anchor" id="brief-anchor"></p>
+        <p class="ticket-note" id="start-note" role="status" hidden></p>
+        <button type="button" class="btn-primary" id="start-btn" disabled>Start loading</button>
+        <button type="button" class="btn-secondary" id="brief-back">Back</button>
+        <p class="ticket-fine">Drag to aim. Tap an item to load it next. Rotate turns it a quarter.</p>
+      </div>
+    </section>
+
+    <section class="sheet" id="result" aria-labelledby="result-title" hidden>
+      <div class="ticket ticket-result">
+        <div class="sheet-col sheet-col-a">
+          <p class="ticket-stamp" id="result-stamp"></p>
+          <p class="ticket-stars" id="result-stars" role="img" aria-label=""></p>
+          <p class="ticket-badge" id="result-badge" hidden>New best today</p>
+          <h2 class="ticket-title" id="result-title"></h2>
+          <p class="ticket-lede" id="result-sub"></p>
+        </div>
+        <div class="sheet-col sheet-col-b">
+          <ul class="ticket-lines" id="result-lines"></ul>
+          <p class="ticket-tip" id="result-tip"></p>
+          <p class="ticket-best" id="result-best"></p>
+          <div class="result-actions">
+            <p class="share-note" id="share-note" role="status"></p>
+            <button type="button" class="btn-primary" id="again-btn">Try again</button>
+            <div class="result-row">
+              <button type="button" class="btn-secondary" id="share-btn">Share</button>
+              <button type="button" class="btn-secondary" id="result-practice-btn">Practice</button>
+              <button type="button" class="btn-secondary" id="result-home-btn">Home</button>
+            </div>
+          </div>
+          <textarea class="share-text" id="share-text" readonly rows="12" aria-label="Your result, to copy" hidden></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet pause-sheet" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="ticket">
+        <p class="ticket-stamp pause-stamp">Paused</p>
+        <h2 class="ticket-title" id="pause-title">Holding still</h2>
+        <p class="ticket-lede">Nothing moves while the game is paused. Your run is exactly as you left it.</p>
+        <button type="button" class="btn-primary" id="pause-resume">Resume</button>
+        <button type="button" class="btn-secondary" id="pause-restart">Restart run</button>
+        <button type="button" class="btn-secondary" id="pause-home">Leave to home</button>
+        <p class="share-note" id="pause-note" role="status"></p>
+      </div>
+    </section>
+
+    <script type="module" src="game.ts"></script>
+  </body>
+</html>

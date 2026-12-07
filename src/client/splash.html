@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ferry Tilt</title>
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+  </head>
+  <body>
+    <main class="card">
+      <div class="scene" aria-hidden="true">
+        <div class="cargo" id="cargo"></div>
+        <svg class="boat" viewBox="0 0 220 70">
+          <rect class="boat-rim" x="18" y="14" width="184" height="6" rx="2" />
+          <rect class="boat-deck" x="14" y="20" width="192" height="8" />
+          <rect class="boat-stripe" x="14" y="28" width="192" height="9" />
+          <path class="boat-hull" d="M 14 37 L 206 37 L 196 58 L 24 58 Z" />
+          <circle class="boat-ring" cx="70" cy="47" r="6" />
+        </svg>
+        <svg class="waves" viewBox="0 0 400 40" preserveAspectRatio="none">
+          <path d="M0 18 Q 25 8 50 18 T 100 18 T 150 18 T 200 18 T 250 18 T 300 18 T 350 18 T 400 18 V 40 H 0 Z" />
+        </svg>
+      </div>
+      <div class="copy">
+        <h1 class="title">Ferry Tilt</h1>
+        <p class="lede" id="lede">Load today's seven. Don't tip the boat.</p>
+        <button type="button" class="play" id="play">Start loading</button>
+      </div>
+    </main>
+    <script type="module" src="splash.ts"></script>
+  </body>
+</html>

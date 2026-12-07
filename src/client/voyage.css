@@ -1,0 +1,513 @@
+/* The voyage: route preview, progress bar, helm and docking panel. Same paper-and-ink look as game.css. */
+
+.ticket-voyage {
+  width: min(100%, 440px);
+}
+
+.voyage-title {
+  font-size: 2rem;
+}
+
+.voyage-route {
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--teal);
+}
+
+.voyage-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #cfe7e4;
+}
+
+.voyage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.voyage-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.voyage-goal {
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e7f0e4;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.voyage-goal.is-met {
+  background: #cfe9d6;
+}
+
+.voyage-goal.is-missed {
+  background: #f1e1d4;
+}
+
+.voyage-sheet .home-status {
+  margin: 10px 0 12px;
+}
+
+.voyage-journal {
+  margin: 12px 0;
+}
+
+/* ---------- in the river ---------- */
+body.voyage-sailing .dock,
+body.voyage-sailing .manifest-row,
+body.voyage-run .sea-chip {
+  display: none;
+}
+
+.voyage-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  padding: calc(88px + var(--safe-top)) 12px calc(14px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.voyage-hud > * {
+  pointer-events: none;
+}
+
+.voyage-top {
+  width: min(100%, 520px);
+}
+
+.voyage-bar {
+  position: relative;
+  height: 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(247 244 234 / 0.92);
+  overflow: visible;
+}
+
+.voyage-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--teal);
+}
+
+.voyage-bar-boat {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+.voyage-bar-text {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgb(247 244 234 / 0.9);
+}
+
+.voyage-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.voyage-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(247 244 234 / 0.92);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.voyage-hull-fill {
+  position: relative;
+  width: 64px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d9d3c1;
+  overflow: hidden;
+}
+
+.voyage-hull-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--hull, 100%);
+  background: var(--green);
+}
+
+.voyage-hull.is-low .voyage-hull-fill::after {
+  background: var(--red);
+}
+
+.voyage-warning {
+  min-height: 0;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  opacity: 0;
+}
+
+.voyage-warning.is-on {
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--signal);
+  opacity: 1;
+}
+
+.voyage-dock {
+  display: grid;
+  grid-template-columns: 64px auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 14px 8px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: rgb(247 244 234 / 0.94);
+}
+
+.voyage-dock-ring {
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
+  transform: rotate(-90deg);
+}
+
+.voyage-dock-track,
+.voyage-dock-fill {
+  fill: none;
+  stroke-width: 10;
+}
+
+.voyage-dock-track {
+  stroke: #d9d3c1;
+}
+
+.voyage-dock-fill {
+  stroke: var(--amber);
+  stroke-dasharray: 276.5;
+  stroke-dashoffset: 276.5;
+}
+
+.voyage-dock.is-aligned .voyage-dock-fill {
+  stroke: var(--green);
+}
+
+.voyage-dock-text {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.voyage-dock-checks {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+}
+
+.voyage-dock-check {
+  padding: 1px 8px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.voyage-dock-check.is-ok {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.voyage-castoff {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + var(--safe-bottom));
+  width: min(300px, 80vw);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.voyage-castoff:active:not(:disabled) {
+  transform: translateX(-50%) translateY(4px);
+}
+
+.voyage-hint {
+  transition: opacity 0.6s ease;
+  position: fixed;
+  left: 50%;
+  bottom: calc(112px + var(--safe-bottom));
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(247 244 234 / 0.85);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* The keyboard hint fades after a few seconds under way. */
+.voyage-hint.is-faded {
+  opacity: 0;
+}
+
+@media (pointer: coarse) {
+  .voyage-hint {
+    display: none;
+  }
+}
+
+.voyage-helm {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(12px + var(--safe-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.voyage-helm-btn {
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  min-width: 92px;
+  min-height: 92px;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+  background: rgb(247 244 234 / 0.94);
+  box-shadow: 0 5px 0 var(--ink);
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.voyage-helm-brake {
+  min-width: 132px;
+  min-height: 64px;
+  font-size: 1.25rem;
+  background: #f6d9a9;
+}
+
+.voyage-helm-btn.is-down,
+.voyage-helm-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+  background: var(--signal);
+}
+
+.voyage-helm-btn:focus-visible,
+.voyage-castoff:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+/* 320 px phones: 92 + 132 + 92 + gaps + padding is wider than the screen, which pushed the right steer button off it. */
+@media (max-width: 380px) {
+  .voyage-helm {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .voyage-helm-btn {
+    min-width: 72px;
+    flex: 1 1 72px;
+  }
+  .voyage-helm-brake {
+    min-width: 96px;
+    flex: 1.4 1 96px;
+  }
+}
+
+/* A narrow screen stacks the brand, buttons and tilt dial higher: start the voyage readout below them. */
+@media (max-width: 820px) {
+  .voyage-hud {
+    /* Below the dial too (its lower edge sits at about 140 px), and clear of the Restart button on a tablet-wide bar. */
+    padding-top: calc(146px + var(--safe-top));
+  }
+}
+
+@media (max-height: 520px) {
+  .voyage-hud {
+    padding-top: calc(60px + var(--safe-top));
+  }
+  .voyage-helm-btn {
+    min-width: 76px;
+    min-height: 68px;
+  }
+  .voyage-helm-brake {
+    min-height: 52px;
+  }
+  .voyage-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage-helm-btn,
+  .voyage-bar-boat {
+    transition: none;
+  }
+}
+
+/* The personal-best ghost: a cyan chip, a toggle, and the gap to the live ferry. */
+.voyage-ghost-btn,
+.voyage-ghost-gap {
+  border-color: #1d7f8f;
+  background: rgb(214 245 248 / 0.94);
+  color: #0e4953;
+}
+
+.voyage-ghost-btn {
+  pointer-events: auto;
+  min-height: 36px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.voyage-ghost-btn[aria-pressed='false'] {
+  background: rgb(247 244 234 / 0.92);
+  color: var(--ink);
+  border-style: dashed;
+}
+
+.voyage-ghost-btn:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.voyage-ghost-line {
+  color: #0e4953;
+}
+
+/* The Captain's Contract: a gold chip on the helm, and a gold block beside the objective. */
+.voyage-contract-chip {
+  border-color: #b9821a;
+  background: rgb(252 238 200 / 0.95);
+  color: #5a3d06;
+}
+
+.voyage-contract-chip.is-done {
+  border-color: #2f8a4f;
+  background: rgb(207 233 214 / 0.96);
+  color: #17502d;
+}
+
+.voyage-contract-chip.is-failed {
+  border-color: #a8553a;
+  background: rgb(241 225 212 / 0.96);
+  color: #6b2c17;
+}
+
+.voyage-goal.voyage-contract {
+  background: #f8ecc7;
+  border-left: 4px solid #d99a1c;
+}
+
+.voyage-goal.voyage-contract.is-met {
+  background: #cfe9d6;
+  border-left-color: #2f8a4f;
+}
+
+.voyage-goal.voyage-contract.is-missed {
+  background: #f1e1d4;
+  border-left-color: #a8553a;
+}
+
+.voyage-contract-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* ---------- landscape: the voyage HUD sits between the header and the tilt dial ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .voyage-hud {
+    /* Left: the brand and the three header buttons (about 202 px). Right: the dial (132 px). The bar and chips live in between. */
+    padding: calc(10px + var(--safe-top)) calc(156px + var(--safe-right)) 0 calc(212px + var(--safe-left));
+    gap: 4px;
+  }
+  .voyage-bar-text {
+    margin-top: 2px;
+    font-size: 0.78rem;
+  }
+  .voyage-chips-row {
+    gap: 5px;
+  }
+  .voyage-chip {
+    min-height: 24px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+  }
+  /* The one chip that is also a button keeps a thumb-sized height. */
+  .voyage-ghost-btn {
+    min-height: 32px;
+  }
+  .voyage-hull-fill {
+    width: 40px;
+  }
+  .voyage-dock {
+    grid-template-columns: 48px auto;
+    padding: 5px 10px 5px 8px;
+  }
+  .voyage-dock-ring {
+    width: 48px;
+    height: 48px;
+  }
+  .voyage-dock-text {
+    font-size: 0.9rem;
+  }
+  .voyage-dock-checks {
+    flex-wrap: wrap;
+  }
+  .voyage-dock-check {
+    font-size: 0.66rem;
+    padding: 0 6px;
+  }
+  .voyage-helm {
+    padding: 0 calc(14px + var(--safe-right)) 0 calc(14px + var(--safe-left));
+    bottom: calc(8px + var(--safe-bottom));
+  }
+  .voyage-castoff {
+    bottom: calc(10px + var(--safe-bottom));
+    width: min(260px, 50vw);
+  }
+}
